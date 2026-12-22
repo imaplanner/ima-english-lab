@@ -1,0 +1,11 @@
+{
+  "name": "IMA English Lab",
+  "short_name": "English Lab",
+  "description": "A habit-based English learning programme from B2 toward C1.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#17263d",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
