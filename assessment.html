@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<title>IMA English Lab | Assessment</title>
+<style>
+:root{--navy:#102a43;--blue:#176b87;--gold:#d6a84f;--paper:#f4f7fa;--ink:#172b3a;--muted:#617486;--line:#d9e2ec}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--navy);color:white;padding:22px max(22px,calc((100% - 760px)/2))}
+.brand{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#d9e8f0}header h1{font-size:25px;margin:8px 0 2px}header p{margin:0;color:#d9e8f0}
+main{max-width:760px;margin:28px auto;padding:0 18px 48px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,32px);box-shadow:0 8px 28px #102a430d}
+.eyebrow{color:var(--blue);font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+h2{margin:7px 0 12px;font-size:25px;line-height:1.2}p{color:var(--muted)}.steps{display:flex;gap:7px;margin:22px 0}.step{height:6px;flex:1;border-radius:8px;background:#e6edf2}.step.active{background:var(--gold)}button{border:0;border-radius:10px;padding:13px 18px;background:var(--navy);color:white;font-weight:700;font-size:15px;cursor:pointer}button.secondary{background:#eaf1f5;color:var(--navy)}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.choice{display:block;border:1px solid var(--line);border-radius:11px;padding:13px 15px;margin:10px 0;cursor:pointer;color:var(--ink)}.choice:has(input:checked){border-color:var(--blue);background:#eef7fa}.choice input{margin-right:10px}textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:12px;padding:14px;font:inherit;color:var(--ink);resize:vertical} .status{padding:12px 14px;border-radius:10px;background:#eef4f7;color:var(--ink);margin:14px 0}.small{font-size:13px}.result{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.score{font-size:28px;font-weight:800;color:var(--navy)}.hidden{display:none}.meter{height:8px;background:#e6edf2;border-radius:8px;overflow:hidden}.meter span{display:block;height:100%;background:var(--blue);width:0%}footer{max-width:760px;margin:-25px auto 30px;padding:0 18px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="brand">IMA Planning · English Lab</div><h1>Discover your English.</h1><p>Assessment inicial · Listening · Speaking · Writing · Grammar</p></header>
+<main><section class="panel" id="app">
+<div class="eyebrow" id="eyebrow">Welcome</div><h2 id="heading">Your starting point is discovered, not selected.</h2>
+<p id="intro">Complete four short activities. IMA English Lab will collect evidence of what you can understand and communicate. You do not need to know your current level.</p>
+<div class="steps" id="progress"><div class="step active"></div><div class="step"></div><div class="step"></div><div class="step"></div></div>
+<div id="content"><div class="status">This is an early functional prototype. Listening and Grammar have automatically scored sample items. Speaking and Writing are captured for review; they are not yet certified or automatically CEFR-scored.</div><p><strong>Before you begin:</strong> Speaking requires microphone permission. Your recording stays in this browser in this prototype and is not uploaded.</p><label class="choice"><input type="checkbox" id="consent"> I agree to use my microphone for the speaking activity.</label><div class="actions"><button id="start" disabled>START MY ASSESSMENT</button></div></div>
+</section></main>
+<footer>Prototype assessment only. Results are not an official examination or a validated IMA certificate.</footer>
+<script>
+const tasks=[
+{key:'listening',label:'Listening',title:'Listen and understand',desc:'Play the audio once or twice, then choose the best answer.',audio:'Hi, this is Daniel. I was planning to take the 8:15 train, but the meeting has been moved to nine, so I will catch the 8:40 instead. Could you let Maria know I may arrive ten minutes late?',question:'Why is Daniel taking a later train?',choices:['The first train was cancelled.','His meeting was rescheduled.','He needs to meet Maria at the station.'],answer:1},
+{key:'grammar',label:'Grammar',title:'Grammar in context',desc:'Choose the option that completes each sentence naturally.',items:[
+{q:'If I _____ more time, I would take another course.',c:['have','had','will have'],a:1},
+{q:'She has worked here _____ 2021.',c:['for','since','during'],a:1},
+{q:'By the time we arrived, the film _____.',c:['already started','has already started','had already started'],a:2},
+{q:'The report _____ by the team yesterday.',c:['was completed','has completed','completes'],a:0},
+{q:'Hardly _____ the presentation when the lights went out.',c:['we had begun','had we begun','we began'],a:1}
+]},
+{key:'speaking',label:'Speaking',title:'Speak naturally',desc:'Record a response in English. Aim to speak for 45–90 seconds.',prompt:'Describe a challenge you have faced while learning or working. Explain what happened, how you dealt with it, and what you learned.',},
+{key:'writing',label:'Writing',title:'Write to communicate',desc:'Write a short response in English. Aim for 120–180 words.',prompt:'Some people believe that working from home improves productivity, while others think it creates more problems. Explain both views and give your opinion.'}
+];
+let index=0,answers={},grammarIndex=0,grammarCorrect=0,mediaRecorder,recorded=[],stream;
+const $=id=>document.getElementById(id);
+function setProgress(){document.querySelectorAll('.step').forEach((s,i)=>{s.classList.toggle('active',i<=index)})}
+function shell(label,title,desc){$('eyebrow').textContent=label;$('heading').textContent=title;$('intro').textContent=desc;$('content').innerHTML='';setProgress()}
+function next(){index++;if(index<tasks.length)renderTask();else renderResults()}
+function renderTask(){
+ const t=tasks[index];shell('Assessment '+(index+1)+' of 4 · '+t.label,t.title,t.desc);
+ if(t.key==='listening'){
+ $('content').innerHTML='<div class="status">Press play and listen carefully. The transcript is not displayed during the task.</div><button id="play">▶ Play audio</button><div id="audioStatus" class="small"></div><div id="q" class="hidden"><h3>'+t.question+'</h3>'+t.choices.map((c,i)=>'<label class="choice"><input type="radio" name="listen" value="'+i+'">'+c+'</label>').join('')+'</div><div class="actions"><button id="continue" disabled>Continue</button></div>';
+ $('play').onclick=()=>{if(!('speechSynthesis'in window)){ $('audioStatus').textContent='Audio playback is not supported in this browser.';return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t.audio);u.lang='en-US';u.rate=.92;u.onend=()=>{$('audioStatus').textContent='Audio finished. You can replay it if needed.'};speechSynthesis.speak(u);$('q').classList.remove('hidden')};
+ document.querySelectorAll('input[name=listen]').forEach(x=>x.onchange=()=>{$('continue').disabled=false});
+ $('continue').onclick=()=>{answers.listening=Number(document.querySelector('input[name=listen]:checked').value)===t.answer?1:0;next()};
+ }else if(t.key==='grammar'){
+ grammarIndex=0;grammarCorrect=0;renderGrammar();
+ }else if(t.key==='speaking'){
+ $('content').innerHTML='<div class="status">Microphone permission is requested only when you press Record. Your recording remains in this browser in this prototype.</div><p><strong>Prompt</strong><br>'+t.prompt+'</p><div class="actions"><button id="record">● Record</button><button id="stop" class="secondary" disabled>Stop</button></div><div id="recordStatus" class="small">No recording yet.</div><audio id="playback" controls class="hidden" style="width:100%;margin-top:12px"></audio><div class="actions"><button id="continue" disabled>Continue</button></div>';
+ $('record').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({audio:true});recorded=[];mediaRecorder=new MediaRecorder(stream);mediaRecorder.ondataavailable=e=>{if(e.data.size)recorded.push(e.data)};mediaRecorder.onstop=()=>{let blob=new Blob(recorded,{type:mediaRecorder.mimeType});let url=URL.createObjectURL(blob);$('playback').src=url;$('playback').classList.remove('hidden');$('recordStatus').textContent='Recording saved in this browser session. Speaking score pending review.';$('continue').disabled=false;stream.getTracks().forEach(x=>x.stop())};mediaRecorder.start();$('record').disabled=true;$('stop').disabled=false;$('recordStatus').textContent='Recording…'}catch(e){$('recordStatus').textContent='Microphone unavailable. Speaking remains pending; check browser permissions.'}};
+ $('stop').onclick=()=>{if(mediaRecorder&&mediaRecorder.state==='recording'){mediaRecorder.stop();$('stop').disabled=true}};
+ $('continue').onclick=()=>{answers.speaking='pending_review';next()};
+ }else{
+ $('content').innerHTML='<p><strong>Writing prompt</strong><br>'+t.prompt+'</p><textarea id="writing" placeholder="Write your response in English…"></textarea><div class="small" id="wordCount">0 words</div><div class="actions"><button id="continue">Save response and continue</button></div>';
+ $('writing').oninput=()=>{$('wordCount').textContent=$('writing').value.trim()?$('writing').value.trim().split(/\s+/).length+' words':'0 words'};
+ $('continue').onclick=()=>{let v=$('writing').value.trim();answers.writing=v.length?{text:v,words:v.split(/\s+/).length}:'pending';next()};
+ }
+}
+function renderGrammar(){let t=tasks[1],q=t.items[grammarIndex];$('content').innerHTML='<div class="small">Question '+(grammarIndex+1)+' of '+t.items.length+'</div><div class="meter"><span style="width:'+((grammarIndex)/t.items.length*100)+'%"></span></div><h3>'+q.q+'</h3>'+q.c.map((c,i)=>'<label class="choice"><input type="radio" name="g" value="'+i+'">'+c+'</label>').join('')+'<div class="actions"><button id="gNext" disabled>Next</button></div>';
+ document.querySelectorAll('input[name=g]').forEach(x=>x.onchange=()=>{$('gNext').disabled=false});
+ $('gNext').onclick=()=>{if(Number(document.querySelector('input[name=g]:checked').value)===q.a)grammarCorrect++;grammarIndex++;if(grammarIndex<t.items.length)renderGrammar();else{answers.grammar={correct:grammarCorrect,total:t.items.length};next()}};
+}
+function renderResults(){shell('Assessment complete','Your first evidence profile','This is a sample placement snapshot, not a validated CEFR result. Complete the remaining review steps to receive a reliable profile.');let l=answers.listening===1?'1/1 correct':'0/1 correct';let g=answers.grammar?answers.grammar.correct+'/'+answers.grammar.total+' correct':'Not completed';$('content').innerHTML='<div class="result"><h3>Listening</h3><div class="score">'+l+'</div><p>One sample listening item. More tasks are required for a reliable level.</p></div><div class="result"><h3>Grammar</h3><div class="score">'+g+'</div><p>Five sample contextual grammar items. More calibrated items are required.</p></div><div class="result"><h3>Speaking</h3><div class="score">Pending review</div><p>Recording capture is available in this prototype; rubric-based scoring is not connected yet.</p></div><div class="result"><h3>Writing</h3><div class="score">'+(answers.writing&&answers.writing.words?answers.writing.words+' words submitted':'Not submitted')+'</div><p>Response captured; rubric-based scoring is not connected yet.</p></div><div class="status">No overall CEFR level is assigned from this small sample. The next development step is to connect reviewed rubrics, a larger adaptive item bank, and secure audio/writing assessment.</div><div class="actions"><button onclick="location.reload()">Restart assessment</button></div>'}
+$('consent').onchange=()=>{$('start').disabled=!$('consent').checked};
+$('start').onclick=()=>{index=0;renderTask()};
+</script>
+</body></html>
