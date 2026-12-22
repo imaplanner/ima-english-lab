@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IMA English Lab · Pronunciation Test</title>
+<style>
+:root{color-scheme:light dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+body{margin:0;background:#f4f5f7;color:#17202a;min-height:100vh;display:grid;place-items:center;padding:20px;box-sizing:border-box}
+main{width:min(100%,560px);background:white;color:#17202a;border:1px solid #e1e5ea;border-radius:20px;padding:26px;box-sizing:border-box;box-shadow:0 12px 35px #00000012}
+h1{font-size:1.45rem;margin:0 0 6px} .sub{color:#5b6570;margin:0 0 24px}
+.word{font-size:2.5rem;font-weight:750;letter-spacing:.06em;margin:16px 0 4px}.hint{color:#59636e}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 14px}
+button,a.download{border:0;border-radius:12px;padding:13px 16px;font-size:1rem;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block}
+#record{background:#b42318;color:white}#stop{background:#e8edf2;color:#17202a}#replay{background:#17202a;color:white}#stop:disabled,#replay:disabled{opacity:.4;cursor:not-allowed}
+#status{padding:12px;border-radius:10px;background:#f0f3f6;font-size:.95rem;min-height:24px}
+audio{width:100%;margin-top:16px}.download{background:#e8edf2;color:#17202a;margin-top:12px;display:none}
+.note{font-size:.88rem;color:#65707b;line-height:1.5;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>IMA English Lab</h1><p class="sub">Prueba de grabación y reproducción</p>
+<div>Escucha el modelo de pronunciación en ChatGPT y después practica aquí.</div>
+<div class="word">ABOUT</div><div class="hint">Enfoca el acento en la segunda sílaba. Pronuncia tres veces: despacio, natural y en “What about you?”.</div>
+<div class="actions">
+<button id="record">● Grabar</button><button id="stop" disabled>■ Detener</button><button id="replay" disabled>▶ Escuchar mi voz</button>
+</div>
+<div id="status" role="status" aria-live="polite">Pulsa Grabar y permite el acceso al micrófono cuando Brave lo solicite.</div>
+<audio id="audio" controls hidden></audio><br>
+<a id="download" class="download" download="ima-about-practice.webm">Descargar mi grabación</a>
+<p class="note">El audio permanece en tu dispositivo. Para recibir comentarios, descarga la grabación y adjúntala en el chat. Esta prueba no calcula todavía una puntuación fonética automática.</p>
+</main>
+<script>
+const recordBtn=document.querySelector('#record'),stopBtn=document.querySelector('#stop'),replayBtn=document.querySelector('#replay'),statusBox=document.querySelector('#status'),audio=document.querySelector('#audio'),download=document.querySelector('#download');
+let stream,recorder,chunks=[],audioUrl;
+recordBtn.addEventListener('click',async()=>{
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){statusBox.textContent='Este navegador no ofrece grabación de audio en este contexto. Abre esta página en Brave desde un archivo local o un sitio seguro (HTTPS).';return;}
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  chunks=[];recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{
+   const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+   if(audioUrl)URL.revokeObjectURL(audioUrl);
+   audioUrl=URL.createObjectURL(blob);audio.src=audioUrl;audio.hidden=false;
+   download.href=audioUrl;download.style.display='inline-block';replayBtn.disabled=false;
+   statusBox.textContent='Grabación lista. Escúchala y, si estás conforme, descárgala para compartirla aquí.';
+   stream.getTracks().forEach(t=>t.stop());stream=null;
+  };
+  recorder.start();recordBtn.disabled=true;stopBtn.disabled=false;replayBtn.disabled=true;
+  statusBox.textContent='Grabando. Di ABOUT tres veces.';
+ }catch(err){
+  statusBox.textContent=err.name==='NotAllowedError'?'Permiso denegado. En Brave, permite el micrófono para esta página y vuelve a pulsar Grabar.': 'No se pudo iniciar el micrófono: '+err.message;
+ }
+});
+stopBtn.addEventListener('click',()=>{if(recorder?.state==='recording')recorder.stop();recordBtn.disabled=false;stopBtn.disabled=true;});
+replayBtn.addEventListener('click',()=>{audio.currentTime=0;audio.play()});
+</script>
+</body></html>
